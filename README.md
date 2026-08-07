@@ -1,16 +1,49 @@
-# React + Vite
+# Frontend — пользователи и права
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite + Redux Toolkit (RTK Query) + Ant Design 6.
 
-Currently, two official plugins are available:
+Полное описание проекта, схема базы и список эндпоинтов — в README в корне
+репозитория.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Запуск
 
-## React Compiler
+```bash
+npm install
+cp .env.example .env      # необязательно: значения по умолчанию рабочие
+npm run dev               # http://localhost:5173
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Backend должен быть запущен на `http://localhost:3000` — Vite проксирует туда
+все запросы к `/api`, поэтому CORS не задействован. Другой адрес задаётся
+переменной `VITE_PROXY_TARGET` в `.env`.
 
-## Expanding the ESLint configuration
+## Команды
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Команда | Что делает |
+|---|---|
+| `npm run dev` | сервер разработки с HMR |
+| `npm run build` | production-сборка в `dist/` |
+| `npm run preview` | локальный просмотр собранной версии |
+| `npm run lint` | проверка ESLint |
+
+## Структура
+
+```
+src/
+├── app/              store Redux, конфигурация навигации и стартовой страницы
+├── components/       MainLayout, RequireAuth, RequirePermission
+├── features/auth/    состояние авторизации, хук useAuth
+├── pages/            Login, Users, UserForm, Payments, Reports, Profile, 403, 404
+└── services/         RTK Query: baseApi, authApi, usersApi, catalogApi
+```
+
+## Как устроен доступ
+
+`useAuth` берёт профиль из `GET /auth/me` — клиент не хранит права
+самостоятельно и всегда отражает актуальный ответ сервера. Маршруты
+оборачиваются в `RequirePermission`, недоступный раздел показывает страницу
+403 и пропадает из меню. Это удобство интерфейса: настоящую проверку делает
+backend, он ответит 403 независимо от состояния браузера.
+
+При ответе 401 токен сбрасывается в `baseQuery`, и пользователь возвращается
+на страницу входа — с сохранением адреса, куда он шёл.
